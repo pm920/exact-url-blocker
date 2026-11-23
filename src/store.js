@@ -14,10 +14,26 @@ export const DEFAULTS = {
   setup: null
 };
 
+// The extra open time from local.json (see policy.js). Read once per page or
+// worker; missing or broken means none.
+let extraOpen;
+async function loadExtraOpen() {
+  if (extraOpen === undefined) {
+    try {
+      const res = await fetch(chrome.runtime.getURL("local.json"));
+      const data = res.ok ? await res.json() : {};
+      extraOpen = Array.isArray(data.extraOpen) ? data.extraOpen : [];
+    } catch {
+      extraOpen = [];
+    }
+  }
+  return extraOpen;
+}
+
 /** Always the enforced view, see policy.js: nothing on the list can be switched off. */
 export async function getState() {
   const stored = await chrome.storage[AREA].get(DEFAULTS);
-  return enforce({ ...DEFAULTS, ...stored });
+  return enforce({ ...DEFAULTS, ...stored, extraOpen: await loadExtraOpen() });
 }
 
 export async function setState(patch) {

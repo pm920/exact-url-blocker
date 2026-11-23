@@ -169,7 +169,7 @@ async function reloadBlockedTabs(state) {
  */
 async function armSchedule() {
   const state = await getState();
-  const next = nextChange(state.setup && state.setup.windows);
+  const next = nextChange(state);
   if (next) await chrome.alarms.create("schedule", { when: next.getTime() + 1000 });
 }
 

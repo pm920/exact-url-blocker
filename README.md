@@ -48,7 +48,7 @@ When you land on a blocked page you see where you were headed and, for a site on
 ## What it cannot stop
 
 - **Turning the extension off or removing it** on `chrome://extensions`. No extension can prevent that. Removing it also wipes the setup.
-- **Incognito windows.** Extensions are off there unless you allow them: `chrome://extensions` → Details → *Allow in Incognito*.
+- **Incognito windows.** Extensions are off there unless you allow them: `chrome://extensions` → Details → *Allow in Incognito*. Once allowed, blocked sites stay blocked in incognito too, but Chrome shows its own "blocked" error page there instead of the block page, because it does not load an extension's pages in incognito tabs.
 - **Other browsers.**
 
 Closing those gaps takes a [Chrome policy](https://chromeenterprise.google/policies/), set through a configuration profile on macOS or the registry on Windows. `IncognitoModeAvailability` set to 1 turns incognito off, and `URLBlocklist` makes Chrome itself refuse a list of sites, whatever extensions are installed.
@@ -58,6 +58,20 @@ Closing those gaps takes a [Chrome policy](https://chromeenterprise.google/polic
 There is no delete button, on purpose. If you added a site by accident, open `src/policy.js`, add its host to `NEVER_BLOCK`, and click the reload icon of the extension on `chrome://extensions`. `google.com` is on that list from the start, since blocking it would take search, sign-in and every reCAPTCHA down with it. The Google games option is not affected.
 
 To start over completely, remove the extension and load it again. That wipes everything, which is the point.
+
+## Extra time on some days
+
+A site on time windows can get more open time on chosen weekdays, again only through a file and never from the pages. Put a `local.json` next to `manifest.json` and reload the extension:
+
+```json
+{
+  "extraOpen": [
+    { "days": ["sun"], "window": ["16:00", "24:00"], "hosts": ["youtube.com", "m.youtube.com", "youtube-nocookie.com"] }
+  ]
+}
+```
+
+Days are `sun` to `sat`, times are local, and a host matches with and without `www.`. Sites blocked for good are not affected. Git ignores `local.json`, so your own times stay out of the repository.
 
 ## Updating
 

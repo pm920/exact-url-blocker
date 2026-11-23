@@ -47,9 +47,19 @@ export const PRESETS = [
 // The Google games preset is deliberate and not affected.
 const NEVER_BLOCK = ["google.com"];
 
+const bare = (host) => host.replace(/^www\./, "");
+
 export function isNeverBlocked(entry) {
-  return NEVER_BLOCK.includes(entry.host.replace(/^www\./, ""));
+  return NEVER_BLOCK.includes(bare(entry.host));
 }
+
+// More open time for single sites on time windows, on given weekdays, on top of
+// the setup's windows. It comes from local.json next to the manifest, which no
+// page writes and which stays out of git like the setup itself, so it changes
+// only by editing that file and reloading the extension. For example
+//   {"extraOpen": [{"days": ["sun"], "window": ["16:00", "24:00"], "hosts": ["youtube.com"]}]}
+// A host matches with and without www. Sites blocked for good never open this way.
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 const toMinutes = (hhmm) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -66,20 +76,59 @@ export function isOpen(windows, now = new Date()) {
   });
 }
 
-/** The next full minute at which isOpen() flips, or null when it never does. */
-export function nextChange(windows, now = new Date()) {
-  const open = isOpen(windows, now);
+/** One window on the given weekdays only. Past midnight it belongs to the day it starts on. */
+export function isOpenOn(days, window, now = new Date()) {
+  if (!Array.isArray(window) || window.length !== 2) return false;
+  const on = (d) => (days || []).some((x) => String(x).toLowerCase() === d);
+  const t = now.getHours() * 60 + now.getMinutes();
+  const from = toMinutes(window[0]);
+  const to = toMinutes(window[1]);
+  const today = DAYS[now.getDay()];
+  const yesterday = DAYS[(now.getDay() + 6) % 7];
+  return from <= to ? on(today) && t >= from && t < to : (on(today) && t >= from) || (on(yesterday) && t < to);
+}
+
+const extraFor = (state, entry) =>
+  (state.extraOpen || []).filter((x) => entry && (x.hosts || []).map(bare).includes(bare(entry.host)));
+
+function extraOpenNow(state, entry, now) {
+  return extraFor(state, entry).some((x) => isOpenOn(x.days, x.window, now));
+}
+
+/** The next full minute at which f(t) changes, looking a week ahead, or null. */
+function nextFlip(f, now) {
+  const start = f(now);
   const t = new Date(now);
   t.setSeconds(0, 0);
-  for (let i = 0; i < 24 * 60; i++) {
+  for (let i = 0; i < 7 * 24 * 60; i++) {
     t.setMinutes(t.getMinutes() + 1);
-    if (isOpen(windows, t) !== open) return t;
+    if (f(t) !== start) return new Date(t);
   }
   return null;
 }
 
+/** The next minute at which any scheduled site opens or closes. */
+export function nextChange(state, now = new Date()) {
+  const windows = state.setup && state.setup.windows;
+  const extra = state.extraOpen || [];
+  return nextFlip((t) => [isOpen(windows, t), ...extra.map((x) => isOpenOn(x.days, x.window, t))].join(), now);
+}
+
+/** When a scheduled entry opens next, or closes if it is open now. */
+export function opensAt(state, entry, now = new Date()) {
+  const windows = state.setup && state.setup.windows;
+  return nextFlip((t) => isOpen(windows, t) || extraOpenNow(state, entry, t), now);
+}
+
 export function windowsText(windows) {
   return (windows || []).map(([from, to]) => `${from}-${to}`).join(" and ");
+}
+
+/** The setup's windows plus any extra time this entry gets, e.g. "... and Sun 16:00-24:00". */
+export function scheduleText(state, entry) {
+  const cap = (d) => String(d).charAt(0).toUpperCase() + String(d).slice(1);
+  const extra = extraFor(state, entry).map((x) => `${(x.days || []).map(cap).join("/")} ${x.window.join("-")}`);
+  return [windowsText(state.setup && state.setup.windows), ...extra].filter(Boolean).join(" and ");
 }
 
 /**
@@ -116,7 +165,8 @@ export function enforce(state, now = new Date()) {
     seen.add(rule);
     const g = groupOf.get(rule);
     const scheduled = !!g && g.mode === "scheduled";
-    entries.push({ ...e, group: g ? g.name : undefined, scheduled, on: scheduled ? blockedNow : true });
+    const on = scheduled ? blockedNow && !extraOpenNow(state, e, now) : true;
+    entries.push({ ...e, group: g ? g.name : undefined, scheduled, on });
   }
   return { ...state, enabled: true, wwwEquivalent: true, entries };
 }

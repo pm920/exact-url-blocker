@@ -1,6 +1,6 @@
 import { getState, setState, applyNow, getHealth } from "./store.js";
 import { parseEntry, entryLabel, matchEntry } from "./rules.js";
-import { rows, windowsText } from "./policy.js";
+import { rows, scheduleText } from "./policy.js";
 
 const el = (id) => document.getElementById(id);
 let state = null;
@@ -65,7 +65,7 @@ function renderList() {
     const label = document.createElement("div");
     label.className = "grow label truncate" + (row.entry.group ? " group" : "");
     label.textContent = row.label;
-    label.title = row.scheduled ? `${row.label}: open ${windowsText(state.setup.windows)}` : row.label;
+    label.title = row.scheduled ? `${row.label}: open ${scheduleText(state, row.entry)}` : row.label;
 
     li.append(mark(row), label);
     list.append(li);
@@ -77,7 +77,7 @@ function mark(row) {
   const m = document.createElement("span");
   m.className = "lock";
   m.textContent = row.scheduled ? "🕒" : "🔒";
-  m.title = row.scheduled ? `Open ${windowsText(state.setup.windows)}, blocked otherwise` : "Permanently blocked";
+  m.title = row.scheduled ? `Open ${scheduleText(state, row.entry)}, blocked otherwise` : "Permanently blocked";
   return m;
 }
 

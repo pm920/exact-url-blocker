@@ -1,6 +1,6 @@
 import { getState } from "./store.js";
 import { entryLabel, matchEntry } from "./rules.js";
-import { nextChange } from "./policy.js";
+import { opensAt } from "./policy.js";
 
 const el = (id) => document.getElementById(id);
 
@@ -21,11 +21,11 @@ el("url").textContent = pretty || "(unknown URL)";
 
 const state = await getState();
 const entry = target ? matchEntry(state, target) : null;
-const opensAt = () => nextChange(state.setup.windows).toTimeString().slice(0, 5);
+const opens = () => opensAt(state, entry).toTimeString().slice(0, 5);
 el("rule").textContent = !entry
   ? ""
   : entry.scheduled
-    ? `${entry.group} opens again at ${opensAt()}.`
+    ? `${entry.group} opens again at ${opens()}.`
     : `Rule: ${entry.group || entryLabel(entry)}`;
 
 el("back").addEventListener("click", () => {

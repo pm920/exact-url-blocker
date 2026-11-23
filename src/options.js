@@ -1,6 +1,6 @@
 import { getState, setState, applyNow } from "./store.js";
 import { parseEntry, entryLabel, buildRegex } from "./rules.js";
-import { rows, windowsText } from "./policy.js";
+import { rows, scheduleText } from "./policy.js";
 
 const el = (id) => document.getElementById(id);
 let state = null;
@@ -35,7 +35,7 @@ function renderList() {
     const preview = document.createElement("div");
     preview.className = "preview truncate mono";
     preview.textContent = row.scheduled
-      ? `Open ${windowsText(state.setup.windows)}, blocked otherwise`
+      ? `Open ${scheduleText(state, row.entry)}, blocked otherwise`
       : buildRegex(row.entry, state.wwwEquivalent);
     preview.title = preview.textContent;
     box.append(label, preview);
@@ -50,7 +50,7 @@ function mark(row) {
   const m = document.createElement("span");
   m.className = "lock";
   m.textContent = row.scheduled ? "🕒" : "🔒";
-  m.title = row.scheduled ? `Open ${windowsText(state.setup.windows)}, blocked otherwise` : "Permanently blocked";
+  m.title = row.scheduled ? `Open ${scheduleText(state, row.entry)}, blocked otherwise` : "Permanently blocked";
   return m;
 }
 
