@@ -61,7 +61,7 @@ To start over completely, remove the extension and load it again. That wipes eve
 
 ## Extra time on some days
 
-A site on time windows can get more open time on chosen weekdays, again only through a file and never from the pages. Put a `local.json` next to `manifest.json` and reload the extension:
+Any site can get open time on chosen weekdays, again only through a file and never from the pages. Put a `local.json` next to `manifest.json` and reload the extension:
 
 ```json
 {
@@ -71,7 +71,7 @@ A site on time windows can get more open time on chosen weekdays, again only thr
 }
 ```
 
-Days are `sun` to `sat`, times are local, and a host matches with and without `www.`. Sites blocked for good are not affected. Git ignores `local.json`, so your own times stay out of the repository.
+Days are `sun` to `sat`, times are local, and a host matches with and without `www.`. A site on time windows gets this on top of them; a site blocked for good opens in these windows only. Git ignores `local.json`, so your own times stay out of the repository.
 
 ## Updating
 

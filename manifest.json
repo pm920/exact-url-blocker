@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Exact URL Blocker",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Blocks distracting sites for good, with no off switch. Optional time windows for the ones you allow sometimes.",
   "permissions": ["declarativeNetRequest", "storage", "webNavigation", "alarms"],
   "host_permissions": ["<all_urls>"],

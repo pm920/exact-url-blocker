@@ -25,7 +25,7 @@ const opens = () => opensAt(state, entry).toTimeString().slice(0, 5);
 el("rule").textContent = !entry
   ? ""
   : entry.scheduled
-    ? `${entry.group} opens again at ${opens()}.`
+    ? `${entry.group || entryLabel(entry)} opens again at ${opens()}.`
     : `Rule: ${entry.group || entryLabel(entry)}`;
 
 el("back").addEventListener("click", () => {
